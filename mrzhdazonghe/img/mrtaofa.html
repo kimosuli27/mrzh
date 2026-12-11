@@ -1,1 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>每日讨伐 · 双周日历 · 周日始</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --line:#e6eaee;
+    --text:#1f2933;
+    --sub:#7b8794;
+    --accent:#2f80ed;
+    --today:#fff4e5;
+    --today-line:#f5a623;
+  }
+  html,body{ background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5; -webkit-text-size-adjust:100%; }
+  .wrap{ max-width:860px; margin:0 auto; padding:16px 14px 40px; }
+  header.hero{ padding:8px 2px 16px; }
+  header.hero h1{ font-size:20px; font-weight:700; margin-bottom:8px; }
+  .meta{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--sub); }
+  .meta b{ color:var(--text); font-weight:600; }
+  #weeks{ display:grid; grid-template-columns:1fr; gap:16px; }
+  .week-card{ background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px 14px 10px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .week-head{ display:flex; align-items:baseline; gap:8px; margin-bottom:10px; }
+  .week-title{ font-size:16px; font-weight:700; }
+  .week-range{ font-size:12px; color:var(--sub); }
+  .table-box{ width:100%; }
+  table{ width:100%; border-collapse:collapse; table-layout:fixed; }
+  th,td{ padding:9px 4px; font-size:13px; border-bottom:1px solid var(--line); text-align:center; word-break:keep-all; }
+  th{ color:var(--sub); font-weight:600; font-size:12px; }
+  col.c-date{ width:42%; } col.c-week{ width:24%; } col.c-dun{ width:34%; }
+  tr:last-child td{ border-bottom:none; }
+  .dungeon{ display:inline-flex; align-items:center; gap:7px; }
+  .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+  tr.today{ background:var(--today); }
+  tr.today td{ border-bottom-color:var(--today-line); font-weight:700; }
+  tr.today .dungeon::after{ content:"今天"; margin-left:2px; font-size:11px; color:var(--today-line); font-weight:600; }
+  .seq-card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 14px; }
+  .seq-title{ font-size:14px; font-weight:700; margin-bottom:10px; }
+  .seq{ display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 10px; }
+  .seq-item{ display:inline-flex; align-items:center; gap:6px; font-size:13px;
+    background:var(--bg); border-radius:10px; padding:6px 10px; }
+  .seq-item.is-today{ background:var(--today); border:1px solid var(--today-line);
+    font-weight:700; color:#b26a00; }
+  .seq-note{ margin-top:12px; font-size:12px; color:var(--sub); }
+  .seq-note b{ color:var(--text); }
+  footer{ margin-top:20px; text-align:center; font-size:12px; color:var(--sub); }
+  @media (max-width:480px){
+    .wrap{ padding:12px 10px 32px; }
+    header.hero h1{ font-size:18px; }
+    th,td{ padding:9px 3px; font-size:12.5px; }
+    .dungeon{ gap:5px; }
+    .dot{ width:7px; height:7px; }
+    tr.today .dungeon::after{ margin-left:0; }
+  }
+  @media (min-width:640px){
+    #weeks{ grid-template-columns:1fr 1fr; }
+  }
+  .score-block{ margin-bottom:14px; }
+.score-block:last-child{ margin-bottom:0; }
+.score-cap{ font-size:13px; font-weight:700; margin:4px 0 6px; }
+.tbl2{ width:100%; border-collapse:collapse; table-layout:fixed; }
+.tbl2 td{ padding:7px 2px; font-size:11.5px; text-align:center;
+  border-bottom:1px solid #e6eaee; font-variant-numeric:tabular-nums; }
+.tbl2 tr:last-child td{ border-bottom:none; }
+.tbl2 td.label{ width:48px; text-align:left; color:#7b8794; font-size:11.5px; }
+.tbl2 td.top{ color:#7b8794; }
+.tbl2 td.sum{ font-weight:700; }
+@media (max-width:480px){
+  .tbl2 td{ font-size:10.5px; padding:6px 1px; }
+  .tbl2 td.label{ width:42px; font-size:10.5px; }
+}
 
+/* ===================== 左侧浮动导航（新增层，不改动上方任何原有样式） ===================== */
+  html{ scroll-behavior:smooth; }
+  #daily, #gold{ scroll-margin-top:18px; }
+  .side-nav{
+    position:fixed; left:22px; top:50%; transform:translateY(-50%);
+    z-index:100; display:flex; flex-direction:column; gap:2px;
+    min-width:186px; padding:8px;
+    background:rgba(255,255,255,.88);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid var(--line); border-radius:16px;
+    box-shadow:0 8px 28px rgba(31,41,51,.08);
+  }
+  .side-nav__title{
+    font-size:10.5px; font-weight:700; letter-spacing:.12em;
+    color:var(--sub); padding:5px 10px 7px;
+  }
+  .side-nav__item{
+    position:relative; display:flex; align-items:center; gap:9px;
+    padding:9px 11px; border-radius:11px;
+    font-size:13px; color:var(--text); text-decoration:none;
+    white-space:nowrap; transition:background .18s ease, color .18s ease;
+  }
+  .side-nav__item:hover{ background:var(--bg); }
+  .side-nav__item.is-active{ background:#eaf2fe; color:var(--accent); font-weight:700; }
+  .side-nav__item.is-active::before{
+    content:""; position:absolute; left:-8px; top:50%;
+    width:3px; height:16px; border-radius:2px;
+    background:var(--accent); transform:translateY(-50%);
+  }
+  .side-nav__icon{ width:16px; flex:none; text-align:center; font-size:14px; line-height:1; }
+
+  /* 中等宽度：收成图标条，避免压到正文 */
+  @media (max-width:1300px){
+    .side-nav{ min-width:0; padding:6px; gap:1px; }
+    .side-nav__title, .side-nav__label{ display:none; }
+    .side-nav__item{ justify-content:center; padding:10px; }
+  }
+  /* 窄屏：沉到底部，变成横向可滚动条 */
+  @media (max-width:1020px){
+    .side-nav{
+      left:0; right:0; bottom:0; top:auto; transform:none;
+      flex-direction:row; gap:6px; min-width:0;
+      padding:8px 10px; border-radius:14px 14px 0 0;
+      border-left:none; border-right:none; border-bottom:none;
+      overflow-x:auto; -webkit-overflow-scrolling:touch;
+    }
+    .side-nav__title{ display:none; }
+    .side-nav__label{ display:inline; }
+    .side-nav__item{ padding:8px 12px; }
+    .side-nav__item.is-active::before{ display:none; }
+    body{ padding-bottom:66px; }
+  }
+/* ===================== 左侧浮动导航 END ===================== */
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     ▼ 左侧浮动导航
+     新增栏目只要两步：
+       1. 给目标区块加 id，例如 <section id="newBlock">
+       2. 在下面复制一条 <a>，把 href 改成 "#newBlock"，改图标和文字
+     ============================================================ -->
+<nav class="side-nav" aria-label="页面目录">
+  <div class="side-nav__title">目录</div>
+
+  <a class="side-nav__item" href="#daily">
+    <span class="side-nav__icon">🗺️</span>
+    <span class="side-nav__label">每日讨伐 · 双周览</span>
+  </a>
+
+  <a class="side-nav__item" href="#gold">
+    <span class="side-nav__icon">💰</span>
+    <span class="side-nav__label">金条对照表</span>
+  </a>
+
+  <!-- 在这里继续加：
+  <a class="side-nav__item" href="#xxx">
+    <span class="side-nav__icon">📌</span>
+    <span class="side-nav__label">新栏目名称</span>
+  </a>
+  -->
+</nav>
+
+<div class="wrap">
+  <header class="hero" id="daily">
+    <h1>🗺️ 每日讨伐 · 双周览</h1>
+    <div class="meta">
+      <span>⌚ 系统今日：<b id="todayText">—</b> <b id="clock">—</b></span>
+      <span>⚙️ 基准：<b id="baseText">—</b></span>
+      <span>📆 周始 · 周日 ➔ 周六</span>
+    </div>
+  </header>
+  <div id="weeks"></div>
+  <section class="seq-card">
+    <div class="seq-note">
+      🧩 周期长度：<b id="cycleLen">8</b> 天　📌 基准日：<b id="baseText2">—</b>（秋日）→ 索引自动适配
+    </div>
+  </section>
+ <section class="week-card" id="gold">
+  <div class="week-head">
+    <span class="week-title">💰 金条对照表</span>
+  </div>
+  <div class="score-block">
+    <div class="score-cap">79 以下</div>
+    <table class="tbl2">
+      <tr><td class="label">分数</td><td class="top">50</td><td class="top">100</td><td class="top">165</td><td class="top">240</td><td class="top">300</td><td class="top">375</td><td class="top">450</td><td class="top">510</td></tr>
+      <tr><td class="label">金条数</td><td>10095</td><td>10095</td><td>10095</td><td>10095</td><td>10095</td><td>15140</td><td>15140</td><td>20190</td></tr>
+      <tr><td class="label">合计</td><td class="sum">10095</td><td class="sum">20190</td><td class="sum">30285</td><td class="sum">40380</td><td class="sum">50475</td><td class="sum">65615</td><td class="sum">80755</td><td class="sum">100945</td></tr>
+    </table>
+  </div>
+  <div class="score-block">
+    <div class="score-cap">82 以上</div>
+    <table class="tbl2">
+      <tr><td class="label">分数</td><td class="top">75</td><td class="top">150</td><td class="top">225</td><td class="top">300</td><td class="top">375</td><td class="top">450</td><td class="top">525</td><td class="top">600</td></tr>
+      <tr><td class="label">金条数</td><td>10345</td><td>10345</td><td>10345</td><td>10345</td><td>10345</td><td>15515</td><td>15515</td><td>20690</td></tr>
+      <tr><td class="label">合计</td><td class="sum">10345</td><td class="sum">20690</td><td class="sum">31035</td><td class="sum">41380</td><td class="sum">51725</td><td class="sum">67240</td><td class="sum">82755</td><td class="sum">103445</td></tr>
+    </table>
+  </div>
+</section>
+ 
+  <footer>⚡ 纯静态日历 · 基于基准日期推算 · 副本顺序完全可配置</footer>
+</div>
+<script>
+  // ===== 可配置：副本轮换序列（基准日 2026-12-06 为秋日）=====
+  const CYCLE = ['秋日秘境','黄沙戈壁','黑泥沼','高地工厂','秘境诡林','黑珍珠城堡','海岛暗礁','山脚据点'];
+  // 基准日：该日对应序列第 0 个副本（秋日）
+  const BASE_DATE = new Date(2026, 11, 6); // 2026-12-06（月份从 0 计）
+  // 每个副本的色点
+  const COLORS = ['#e8a33d','#c98a4b','#6fb06b','#7d8cff','#4b6b57','#3fa7a0','#5aa7e8','#9b8bd4'];
+  const WEEK_CN = ['周日','周一','周二','周三','周四','周五','周六'];
+  function toDate(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+  function fmt(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  // 天数差（基准 -> 目标）
+  function dayDiff(target){
+    const ms = toDate(target) - toDate(BASE_DATE);
+    return Math.round(ms / 86400000);
+  }
+  // 某天对应的副本
+  function dungeonOf(d){
+    const diff = dayDiff(d);
+    let idx = ((diff % CYCLE.length) + CYCLE.length) % CYCLE.length;
+    return { name: CYCLE[idx], color: COLORS[idx], idx };
+  }
+  // 本周周日
+  function sundayOf(d){
+    const x = toDate(d);
+    const dow = x.getDay(); // 周日=0
+    x.setDate(x.getDate() - dow);
+    return x;
+  }
+  const today = toDate(new Date());
+  // 顶部信息
+  document.getElementById('todayText').textContent = fmt(today) + ' ' + WEEK_CN[today.getDay()];
+  document.getElementById('baseText').textContent = fmt(BASE_DATE) + '（秋日）';
+  document.getElementById('baseText2').textContent = fmt(BASE_DATE);
+  document.getElementById('cycleLen').textContent = CYCLE.length;
+  // 实时时钟：时:分:秒，每秒刷新
+  const clockEl = document.getElementById('clock');
+  const pad = v => String(v).padStart(2, '0');
+  function updateClock(){
+    const n = new Date();
+    clockEl.textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+  // 生成两周卡片（本周 + 下周，已删除上周）
+  const weeks = [
+    { label: '🌟 本周', offset: 0 },
+    { label: '⏩ 下周', offset: 7 },
+  ];
+  const container = document.getElementById('weeks');
+  const baseSunday = sundayOf(today);
+  weeks.forEach(w => {
+    const sun = new Date(baseSunday);
+    sun.setDate(sun.getDate() + w.offset);
+    const sat = new Date(sun); sat.setDate(sat.getDate() + 6);
+    const card = document.createElement('section');
+    card.className = 'week-card';
+    let rows = '';
+    for (let i = 0; i < 7; i++){
+      const d = new Date(sun); d.setDate(d.getDate() + i);
+      const dg = dungeonOf(d);
+      const isToday = fmt(d) === fmt(today);
+      rows += `
+        <tr class="${isToday ? 'today' : ''}">
+          <td>${fmt(d)}</td>
+          <td>${WEEK_CN[d.getDay()]}</td>
+          <td><span class="dungeon">
+            <span class="dot" style="background:${dg.color}"></span>
+            <span>${dg.name}</span>
+          </span></td>
+        </tr>`;
+    }
+    card.innerHTML = `
+      <div class="week-head">
+        <span class="week-title">${w.label}</span>
+        <span class="week-range">周始 ${fmt(sun)}</span>
+      </div>
+      ${w.offset===0 ? '<div class="seq" id="seq"></div>' : ''}
+      <div class="table-box">
+        <table>
+          <colgroup><col class="c-date"><col class="c-week"><col class="c-dun"></colgroup>
+          <thead><tr><th>日期</th><th>星期</th><th>副本</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    container.appendChild(card);
+  });
+  // 序列展示（今日副本高亮），放在本周卡片周始下方
+  const seqEl = document.getElementById('seq');
+  const todayIdx = dungeonOf(today).idx;
+  CYCLE.forEach((name, i) => {
+    const s = document.createElement('span');
+    const isToday = i === todayIdx;
+    s.className = 'seq-item' + (isToday ? ' is-today' : '');
+    s.innerHTML = `<span class="dot" style="background:${COLORS[i]}"></span><span>${name}</span>`;
+    seqEl.appendChild(s);
+  });
+
+  // ===== 左侧导航：滚动时自动高亮当前所在区块 =====
+  (function(){
+    const items = Array.from(document.querySelectorAll('.side-nav__item'));
+    const links = items.map(a => ({ a, el: document.querySelector(a.getAttribute('href')) })).filter(o => o.el);
+    function updateActive(){
+      if (!links.length) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      let current = links[0];
+      if (window.scrollY >= max - 4){
+        // 已经滚到底：直接高亮最后一个区块，避免底部短区块永远点不亮
+        current = links[links.length - 1];
+      } else {
+        const line = window.innerHeight * 0.35; // 视口上方 35% 处作为判定线
+        links.forEach(o => { if (o.el.getBoundingClientRect().top <= line) current = o; });
+      }
+      items.forEach(a => a.classList.remove('is-active'));
+      current.a.classList.add('is-active');
+    }
+    window.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive);
+    updateActive();
+  })();
+</script>
+</body>
+</html>
