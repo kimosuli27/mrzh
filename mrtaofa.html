@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>每日讨伐 · 双周日历 · 周日始</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --line:#e6eaee;
+    --text:#1f2933;
+    --sub:#7b8794;
+    --accent:#2f80ed;
+    --today:#fff4e5;
+    --today-line:#f5a623;
+  }
+  html,body{ background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5; -webkit-text-size-adjust:100%; }
+  .wrap{ max-width:860px; margin:0 auto; padding:16px 14px 40px; }
+
+  header.hero{ padding:8px 2px 16px; }
+  header.hero h1{ font-size:20px; font-weight:700; margin-bottom:8px; }
+  .meta{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--sub); }
+  .meta b{ color:var(--text); font-weight:600; }
+
+  #weeks{ display:grid; grid-template-columns:1fr; gap:16px; }
+  .week-card{ background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px 14px 10px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .week-head{ display:flex; align-items:baseline; gap:8px; margin-bottom:10px; }
+  .week-title{ font-size:16px; font-weight:700; }
+  .week-range{ font-size:12px; color:var(--sub); }
+
+  .table-box{ width:100%; }
+  table{ width:100%; border-collapse:collapse; table-layout:fixed; }
+  th,td{ padding:9px 4px; font-size:13px; border-bottom:1px solid var(--line); text-align:center; word-break:keep-all; }
+  th{ color:var(--sub); font-weight:600; font-size:12px; }
+  col.c-date{ width:42%; } col.c-week{ width:24%; } col.c-dun{ width:34%; }
+  tr:last-child td{ border-bottom:none; }
+
+  .dungeon{ display:inline-flex; align-items:center; gap:7px; }
+  .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  tr.today{ background:var(--today); }
+  tr.today td{ border-bottom-color:var(--today-line); font-weight:700; }
+  tr.today .dungeon::after{ content:"今天"; margin-left:2px; font-size:11px; color:var(--today-line); font-weight:600; }
+
+  .seq-card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 14px; }
+  .seq-title{ font-size:14px; font-weight:700; margin-bottom:10px; }
+  .seq{ display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 10px; }
+  .seq-item{ display:inline-flex; align-items:center; gap:6px; font-size:13px;
+    background:var(--bg); border-radius:10px; padding:6px 10px; }
+  .seq-item.is-today{ background:var(--today); border:1px solid var(--today-line);
+    font-weight:700; color:#b26a00; }
+  .seq-note{ margin-top:12px; font-size:12px; color:var(--sub); }
+  .seq-note b{ color:var(--text); }
+
+  footer{ margin-top:20px; text-align:center; font-size:12px; color:var(--sub); }
+
+  @media (max-width:480px){
+    .wrap{ padding:12px 10px 32px; }
+    header.hero h1{ font-size:18px; }
+    th,td{ padding:9px 3px; font-size:12.5px; }
+    .dungeon{ gap:5px; }
+    .dot{ width:7px; height:7px; }
+    tr.today .dungeon::after{ margin-left:0; }
+  }
+  @media (min-width:640px){
+    #weeks{ grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>🗺️ 每日讨伐 · 双周览</h1>
+    <div class="meta">
+      <span>⌚ 系统今日：<b id="todayText">—</b> <b id="clock">—</b></span>
+      <span>⚙️ 基准：<b id="baseText">—</b></span>
+      <span>📆 周始 · 周日 ➔ 周六</span>
+    </div>
+  </header>
+
+  <div id="weeks"></div>
+
+  <section class="seq-card">
+    <div class="seq-note">
+      🧩 周期长度：<b id="cycleLen">8</b> 天　📌 基准日：<b id="baseText2">—</b>（秋日）→ 索引自动适配
+    </div>
+  </section>
+
+  <footer>⚡ 纯静态日历 · 基于基准日期推算 · 副本顺序完全可配置</footer>
+</div>
+
+<script>
+  // ===== 可配置：副本轮换序列（基准日 2026-12-06 为秋日）=====
+  const CYCLE = ['秋日秘境','黄沙戈壁','黑泥沼','高地工厂','秘境诡林','黑珍珠城堡','海岛暗礁','山脚据点'];
+  // 基准日：该日对应序列第 0 个副本（秋日）
+  const BASE_DATE = new Date(2026, 11, 6); // 2026-12-06（月份从 0 计）
+
+  // 每个副本的色点
+  const COLORS = ['#e8a33d','#c98a4b','#6fb06b','#7d8cff','#4b6b57','#3fa7a0','#5aa7e8','#9b8bd4'];
+
+  const WEEK_CN = ['周日','周一','周二','周三','周四','周五','周六'];
+
+  function toDate(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+  function fmt(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  // 天数差（基准 -> 目标）
+  function dayDiff(target){
+    const ms = toDate(target) - toDate(BASE_DATE);
+    return Math.round(ms / 86400000);
+  }
+  // 某天对应的副本
+  function dungeonOf(d){
+    const diff = dayDiff(d);
+    let idx = ((diff % CYCLE.length) + CYCLE.length) % CYCLE.length;
+    return { name: CYCLE[idx], color: COLORS[idx], idx };
+  }
+  // 本周周日
+  function sundayOf(d){
+    const x = toDate(d);
+    const dow = x.getDay(); // 周日=0
+    x.setDate(x.getDate() - dow);
+    return x;
+  }
+
+  const today = toDate(new Date());
+
+  // 顶部信息
+  document.getElementById('todayText').textContent = fmt(today) + ' ' + WEEK_CN[today.getDay()];
+  document.getElementById('baseText').textContent = fmt(BASE_DATE) + '（秋日）';
+  document.getElementById('baseText2').textContent = fmt(BASE_DATE);
+  document.getElementById('cycleLen').textContent = CYCLE.length;
+
+  // 实时时钟：时:分:秒，每秒刷新
+  const clockEl = document.getElementById('clock');
+  const pad = v => String(v).padStart(2, '0');
+  function updateClock(){
+    const n = new Date();
+    clockEl.textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // 生成两周卡片（本周 + 下周，已删除上周）
+  const weeks = [
+    { label: '🌟 本周', offset: 0 },
+    { label: '⏩ 下周', offset: 7 },
+  ];
+  const container = document.getElementById('weeks');
+  const baseSunday = sundayOf(today);
+
+  weeks.forEach(w => {
+    const sun = new Date(baseSunday);
+    sun.setDate(sun.getDate() + w.offset);
+    const sat = new Date(sun); sat.setDate(sat.getDate() + 6);
+
+    const card = document.createElement('section');
+    card.className = 'week-card';
+
+    let rows = '';
+    for (let i = 0; i < 7; i++){
+      const d = new Date(sun); d.setDate(d.getDate() + i);
+      const dg = dungeonOf(d);
+      const isToday = fmt(d) === fmt(today);
+      rows += `
+        <tr class="${isToday ? 'today' : ''}">
+          <td>${fmt(d)}</td>
+          <td>${WEEK_CN[d.getDay()]}</td>
+          <td><span class="dungeon">
+            <span class="dot" style="background:${dg.color}"></span>
+            <span>${dg.name}</span>
+          </span></td>
+        </tr>`;
+    }
+
+    card.innerHTML = `
+      <div class="week-head">
+        <span class="week-title">${w.label}</span>
+        <span class="week-range">周始 ${fmt(sun)}</span>
+      </div>
+      ${w.offset===0 ? '<div class="seq" id="seq"></div>' : ''}
+      <div class="table-box">
+        <table>
+          <colgroup><col class="c-date"><col class="c-week"><col class="c-dun"></colgroup>
+          <thead><tr><th>日期</th><th>星期</th><th>副本</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    container.appendChild(card);
+  });
+
+  // 序列展示（今日副本高亮），放在本周卡片周始下方
+  const seqEl = document.getElementById('seq');
+  const todayIdx = dungeonOf(today).idx;
+  CYCLE.forEach((name, i) => {
+    const s = document.createElement('span');
+    const isToday = i === todayIdx;
+    s.className = 'seq-item' + (isToday ? ' is-today' : '');
+    s.innerHTML = `<span class="dot" style="background:${COLORS[i]}"></span><span>${name}</span>`;
+    seqEl.appendChild(s);
+  });
+</script>
+</body>
+</html>
