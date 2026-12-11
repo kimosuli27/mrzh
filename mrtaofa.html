@@ -70,6 +70,23 @@
   @media (min-width:640px){
     #weeks{ grid-template-columns:1fr 1fr; }
   }
+
+  .score-block{ margin-bottom:14px; }
+.score-block:last-child{ margin-bottom:0; }
+.score-cap{ font-size:13px; font-weight:700; margin:4px 0 6px; }
+.tbl2{ width:100%; border-collapse:collapse; table-layout:fixed; }
+.tbl2 td{ padding:7px 2px; font-size:11.5px; text-align:center;
+  border-bottom:1px solid #e6eaee; font-variant-numeric:tabular-nums; }
+.tbl2 tr:last-child td{ border-bottom:none; }
+.tbl2 td.label{ width:48px; text-align:left; color:#7b8794; font-size:11.5px; }
+.tbl2 td.top{ color:#7b8794; }
+.tbl2 td.sum{ font-weight:700; }
+
+@media (max-width:480px){
+  .tbl2 td{ font-size:10.5px; padding:6px 1px; }
+  .tbl2 td.label{ width:42px; font-size:10.5px; }
+}
+
 </style>
 </head>
 <body>
@@ -92,6 +109,31 @@
     </div>
   </section>
 
+ <section class="week-card">
+  <div class="week-head">
+    <span class="week-title">💰 金条对照表</span>
+  </div>
+
+  <div class="score-block">
+    <div class="score-cap">79 以下</div>
+    <table class="tbl2">
+      <tr><td class="label">分数</td><td class="top">50</td><td class="top">100</td><td class="top">165</td><td class="top">240</td><td class="top">300</td><td class="top">375</td><td class="top">450</td><td class="top">510</td></tr>
+      <tr><td class="label">金条数</td><td>10095</td><td>10095</td><td>10095</td><td>10095</td><td>10095</td><td>15140</td><td>15140</td><td>20190</td></tr>
+      <tr><td class="label">合计</td><td class="sum">10095</td><td class="sum">20190</td><td class="sum">30285</td><td class="sum">40380</td><td class="sum">50475</td><td class="sum">65615</td><td class="sum">80755</td><td class="sum">100945</td></tr>
+    </table>
+  </div>
+
+  <div class="score-block">
+    <div class="score-cap">82 以上</div>
+    <table class="tbl2">
+      <tr><td class="label">分数</td><td class="top">75</td><td class="top">150</td><td class="top">225</td><td class="top">300</td><td class="top">375</td><td class="top">450</td><td class="top">525</td><td class="top">600</td></tr>
+      <tr><td class="label">金条数</td><td>10345</td><td>10345</td><td>10345</td><td>10345</td><td>10345</td><td>15515</td><td>15515</td><td>20690</td></tr>
+      <tr><td class="label">合计</td><td class="sum">10345</td><td class="sum">20690</td><td class="sum">31035</td><td class="sum">41380</td><td class="sum">51725</td><td class="sum">67240</td><td class="sum">82755</td><td class="sum">103445</td></tr>
+    </table>
+  </div>
+</section>
+
+ 
   <footer>⚡ 纯静态日历 · 基于基准日期推算 · 副本顺序完全可配置</footer>
 </div>
 
